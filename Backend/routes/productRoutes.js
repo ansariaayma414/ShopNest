@@ -1,6 +1,9 @@
-import Router from "express"
-import { getAllProducts } from "../controllers/product.js"
+import express from "express"
+import { getAllProducts, getProductsById } from "../controllers/product.js"
 
-const router = express.Router()
+const productsRouter = express.Router()
 
-router.get("/products",getAllProducts)
+productsRouter.get("/",getAllProducts)
+productsRouter.get("/:id", getProductsById)
+
+export default productsRouter;

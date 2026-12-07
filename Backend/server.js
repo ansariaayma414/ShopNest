@@ -8,6 +8,7 @@ import cors from "cors"
 import { getCurrentUser } from "./controllers/getCurrentUser.js"
 import { loginLimiter } from "./controllers/rateLimiting.js"
 import { logout } from "./controllers/logout.js"
+import productsRouter from "./routes/productRoutes.js"
 
 const app = express()
 const PORT = process.env.PORT
@@ -41,6 +42,7 @@ app.post("/signup",signup)
 app.post("/logout",logout) 
 app.get("/auth/me",getCurrentUser)
 app.use("/cart",router)
+app.use("/products",productsRouter)
 
 
 
