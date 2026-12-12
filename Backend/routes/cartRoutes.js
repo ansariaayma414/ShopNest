@@ -1,7 +1,7 @@
 import express from "express"
 import { addToCart } from "../controllers/cartController.js"
 import { viewCart } from "../controllers/viewCart.js"
-import validateUser from "../middleware/cartMiddleware.js"
+import validateUser from "../middleware/userAuth.js"
 import deleteItem, { decreaseQuantity } from "../controllers/deleteCartItems.js"
 
 const router = express.Router()

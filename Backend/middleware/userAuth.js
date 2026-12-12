@@ -11,7 +11,8 @@ export function validateUser(req, res, next) {
             message: "Please login first"
         });
     }
-
+    console.log("Validate user executed")
+    console.log("User ID : ", req.session?.user?._id)
     next();
 }
 

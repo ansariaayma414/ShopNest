@@ -10,7 +10,7 @@ export async function signup(req, res, next) {
     typeof password !== "string" ||
     typeof phoneNumber !== "string"
   ) {
-    res.status(400).json({
+    return res.status(400).json({
         message:"Please enter valid credentials"
     })
   }
@@ -20,7 +20,7 @@ export async function signup(req, res, next) {
     !email.trim()||
     password.length < 8||
     !/^\d{10}$/.test(phoneNumber.trim())){
-      res.status(400).json({
+      return res.status(400).json({
         message:"Please enter a valid credentials"
       })
     }
@@ -37,7 +37,8 @@ export async function signup(req, res, next) {
         name:name.trim(),
         email:email.trim().toLowerCase(),
         password,
-        phoneNumber:phoneNumber.trim()
+        phoneNumber:phoneNumber.trim(),
+        role:"customer"
   })
 
   return res.status(201).json({

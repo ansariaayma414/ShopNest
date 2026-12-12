@@ -9,9 +9,27 @@ import { getCurrentUser } from "./controllers/getCurrentUser.js"
 import { loginLimiter } from "./controllers/rateLimiting.js"
 import { logout } from "./controllers/logout.js"
 import productsRouter from "./routes/productRoutes.js"
-
+import redisClient from "./config/redis.js"
+import adminRoute from "./routes/adminRoutes.js"
 const app = express()
 const PORT = process.env.PORT
+
+app.use((req,res,next)=>{
+    console.log("Incoming request : " , req.method,req.url)
+    next()
+})
+const connection = async()=>{
+
+    try{
+    await redisClient.connect()
+    console.log("Redis connection created successfully")
+    }
+    catch(error){
+        console.log("Redis connection failed ", error)
+    }
+} 
+
+await connection()
 
 app.use(cors({
     origin:process.env.CLIENT_URL,
@@ -43,11 +61,13 @@ app.post("/logout",logout)
 app.get("/auth/me",getCurrentUser)
 app.use("/cart",router)
 app.use("/products",productsRouter)
+app.use("/admin",adminRoute)
 
 
 
 app.listen(PORT,()=>{
     console.log(`Server is running at port ${PORT}`)
+    console.log("Process ID: ", process.pid)
 })
 }
 server()
