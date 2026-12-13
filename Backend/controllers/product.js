@@ -30,7 +30,9 @@ export async function getProducts(req, res) {
       });
     }
 
-    const filter = {};
+    const filter = {
+      isActive:true
+    };
     if (category !== undefined && typeof category !== "string") {
       return res.status(400).json({
         message: "Category must be a string",
@@ -167,7 +169,7 @@ export async function getProducts(req, res) {
       },
     };
 
-  await redisClient.set(cacheKey,JSON.stringify(responseData),{EX:60})
+  await redisClient.set(cacheKey,JSON.stringify(responseData),{EX:180})
 
   return res.status(200).json({
       responseData
@@ -185,7 +187,12 @@ export async function getProductsById(req, res) {
   try {
     const { id } = req.params;
 
-    const product = await Product.findById(id);
+    const product = await Product.findOne(
+      {
+        _id:id,
+        isActive:true
+      }
+    );
     if (!product) {
       return res.status(404).json({
         message: "Product not found",

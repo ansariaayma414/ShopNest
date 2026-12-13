@@ -1,5 +1,6 @@
 import Product from "../models/product.js";
 import Users from "../models/users.js";
+import { invalidateProductCache } from "../utils/invalidateCache.js";
 
 export async function createProduct(req, res) {
   try {
@@ -51,6 +52,8 @@ export async function createProduct(req, res) {
       images,
     });
 
+    await invalidateProductCache()
+    
     return res.status(201).json({
       message: "Product created successfully",
       product,

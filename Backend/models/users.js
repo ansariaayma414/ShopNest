@@ -41,7 +41,7 @@ usersSchema.pre("save",async function(){
 })
 
 const Users = mongoose.model("Users",usersSchema)
-console.log("Model created")
+
 
 
 export default Users;

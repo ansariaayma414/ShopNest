@@ -11,13 +11,11 @@ import { logout } from "./controllers/logout.js"
 import productsRouter from "./routes/productRoutes.js"
 import redisClient from "./config/redis.js"
 import adminRoute from "./routes/adminRoutes.js"
+
 const app = express()
 const PORT = process.env.PORT
 
-app.use((req,res,next)=>{
-    console.log("Incoming request : " , req.method,req.url)
-    next()
-})
+
 const connection = async()=>{
 
     try{

@@ -33,7 +33,7 @@ const cartSchema = new mongoose.Schema({
 });
 
 const Cart = mongoose.model("Cart",cartSchema)
-console.log("Model created")
+
 
 
 export default Cart;

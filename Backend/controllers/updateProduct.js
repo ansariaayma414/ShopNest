@@ -1,8 +1,9 @@
 import Product from "../models/product.js";
 import mongoose from "mongoose";
+import { invalidateProductCache } from "../utils/invalidateCache.js";
 
 export async function updateProduct(req, res) {
-    console.log("UPDATED PRODUCT CONTROLLER EXECUTED");
+
   try {
     const { productId } = req.params;
     const { name, description, price, stock, category, thumbnail, images } =
@@ -101,6 +102,8 @@ export async function updateProduct(req, res) {
         message: "Product not found",
       });
     }
+
+    await invalidateProductCache()
 
     return res.status(200).json({
       message: "Product updated successfully",

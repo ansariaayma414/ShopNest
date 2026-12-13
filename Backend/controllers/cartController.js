@@ -16,7 +16,10 @@ export async function addToCart(req, res) {
   }
 
   try {
-    const product = await Product.findById(productId);
+    const product = await Product.findOne({
+     _id:productId,
+     isActive:true
+    });
 
     if (!product) {
       return res.status(404).json({

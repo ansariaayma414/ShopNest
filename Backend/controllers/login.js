@@ -22,8 +22,7 @@ export async function login(req, res, next) {
       ? await bcrypt.compare(password, user.password)
       : false;
 
-    console.log("Account found:", Boolean(user));
-    console.log("Password matches:", passwordMatches);
+
 
     if (!user || !passwordMatches) {
       return res.status(401).json({ message: "Invalid email or password" });

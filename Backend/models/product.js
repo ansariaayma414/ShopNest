@@ -41,7 +41,12 @@ const productSchema = new mongoose.Schema({
     min: 0,
     max: 5,
     default: 0
-  }
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+}
+
 }, { timestamps: true });
 
 const Product = mongoose.model("Products", productSchema);
