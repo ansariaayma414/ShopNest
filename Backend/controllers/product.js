@@ -142,7 +142,18 @@ export async function getProducts(req, res) {
 
     // Get cachedData
     console.log("Before redis get")
-    const cachedData = await redisClient.get(cacheKey);
+    let cachedData = null
+
+    try{
+
+      if(redisClient.isReady){
+        cachedData = await redisClient.get(cacheKey);
+      }
+    }
+    catch(error){
+      console.error("Cannot read failed : ", error.message)
+    }
+
 
     if (cachedData !== null) {
       console.log("Cache hit, data fetched successfully from the redis")
@@ -168,8 +179,16 @@ export async function getProducts(req, res) {
         hasNext,
       },
     };
+    // graceful degradation of redis
+    try{
+      if(redisClient.isReady){
+      await redisClient.set(cacheKey,JSON.stringify(responseData),{EX:180})
+    }}
+    catch(error){
 
-  await redisClient.set(cacheKey,JSON.stringify(responseData),{EX:180})
+      console.error("Error occure while setting data into redis : " , error.message)
+    }
+
 
   return res.status(200).json({
       responseData
