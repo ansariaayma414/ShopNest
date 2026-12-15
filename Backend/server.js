@@ -11,6 +11,7 @@ import { logout } from "./controllers/logout.js"
 import productsRouter from "./routes/productRoutes.js"
 import redisClient from "./config/redis.js"
 import adminRoute from "./routes/adminRoutes.js"
+import wishlistRouter from "./routes/wishlistRoutes.js"
 
 const app = express()
 const PORT = process.env.PORT
@@ -60,6 +61,7 @@ app.get("/auth/me",getCurrentUser)
 app.use("/cart",router)
 app.use("/products",productsRouter)
 app.use("/admin",adminRoute)
+app.use("/wishlist",wishlistRouter)
 
 
 
