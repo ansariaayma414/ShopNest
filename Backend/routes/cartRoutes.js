@@ -12,4 +12,5 @@ router.post("/add",addToCart)
 router.get("/view",viewCart)
 router.delete("/delete/:productId",deleteItem)
 router.delete("/decrease/:productId",decreaseQuantity)
+
 export default router;

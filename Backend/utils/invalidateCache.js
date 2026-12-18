@@ -20,3 +20,5 @@ export async function invalidateProductCache(){
         console.error("Error occured during cache invalidating : " , error)
     }
 }
+
+export default invalidateProductCache;
