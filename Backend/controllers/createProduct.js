@@ -1,5 +1,5 @@
 import Product from "../models/product.js";
-import Users from "../models/users.js";
+// import Users from "../models/users.js";
 import { invalidateProductCache } from "../utils/invalidateCache.js";
 
 export async function createProduct(req, res) {
@@ -28,14 +28,14 @@ export async function createProduct(req, res) {
       });
     }
 
-    if(!Array.isArray(images) ||
-    !images.every((image) => typeof image === "string"||
-    images.length === 0 )||
-    images.some(image=> !image.trim())){
-        return res.status(400).json({
-            message:"Please enter a valid images"
-        })
-    }
+if (
+  !Array.isArray(images) ||
+  images.length === 0 ||
+  !images.every((image) => typeof image === "string" && image.trim())
+) {
+  return res.status(400).json({ message: "Please enter valid images" });
+}
+
 
     if (price < 0 || stock < 0) {
       return res.status(400).json({

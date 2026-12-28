@@ -22,32 +22,34 @@ export async function login(req, res, next) {
       ? await bcrypt.compare(password, user.password)
       : false;
 
-
-
     if (!user || !passwordMatches) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-req.session.regenerate((error) => {
-  if (error) return next(error);
+    req.session.regenerate((error) => {
+      if (error) return next(error);
 
-  req.session.user = {
-    _id: user._id
-  };
-
-  req.session.save((error) => {
-    if (error) return next(error);
-
-    return res.status(200).json({
-      message: "Login successful",
-      user: {
+      req.session.user = {
         _id: user._id,
-        name: user.name,
-        email: user.email
-      }
-    });
-  });
+        role:user.role
+      };
 
+      console.log("Session ID:", req.sessionID);
+      console.log("Session:", req.session);
+
+      req.session.save((error) => {
+        if (error) return next(error);
+
+        return res.status(200).json({
+          message: "Login successful",
+          user: {
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role:user.role
+          },
+        });
+      });
     });
   } catch (error) {
     return next(error);

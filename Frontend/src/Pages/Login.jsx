@@ -37,6 +37,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setServerError("");
 
     if (!validateForm()) return;
 
@@ -58,7 +59,7 @@ const Login = () => {
 
       if (!response.ok) {
         setServerError(data.message || "Failed to login");
-        return
+        return;
       }
 
       dispatch({
@@ -66,7 +67,14 @@ const Login = () => {
         payload: data.user,
       });
 
-      navigate(from, { replace: true });
+      // Role-based redirection
+      if (data.user?.role === "admin") {
+        const adminTarget = from.startsWith("/admin") ? from : "/admin";
+        navigate(adminTarget, { replace: true });
+      } else {
+        const customerTarget = from.startsWith("/admin") ? "/" : from;
+        navigate(customerTarget, { replace: true });
+      }
     } catch (error) {
       console.log("Login error", error);
       setServerError("Unable to complete login, Please try again");
@@ -200,25 +208,22 @@ const Login = () => {
             </label>
 
             {serverError && (
-              <p className="text-sm text[#E16B6B]">{serverError}</p>
+              <p className="text-sm text-[#E16B6B]">{serverError}</p>
             )}
 
             {/* Login Button */}
             <button
               type="submit"
-              // disabled={loading}
-              className="w-full rounded-lg bg-[#3D9B79]
-              py-3.5 text-sm font-semibold text-white
-              transition hover:bg-[#328568]
-              disabled:opacity-50"
+              disabled={loading}
+              className="w-full rounded-lg bg-[#3D9B79] py-3.5 text-sm font-semibold text-white transition hover:bg-[#328568] disabled:opacity-50"
             >
               {loading ? "Logging in..." : "Login"}
-            </button> 
+            </button>
           </form>
 
           {/* Signup */}
           <p className="mt-7 text-center text-sm text-[#A5AEA8]">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               to="/signup"
               className="font-semibold text-[#3D9B79] transition hover:text-[#65C9A3] hover:underline"

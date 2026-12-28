@@ -1,5 +1,4 @@
 import Cart from "../models/cart.js";
-import Products from "../models/product.js";
 import Orders from "../models/orders.js";
 import mongoose from "mongoose";
 import Product from "../models/product.js";
@@ -195,7 +194,7 @@ export async function checkout(req, res) {
 
     if (cartResult.matchedCount === 0) {
       await session.abortTransaction();
-      
+
       return res.status(409).json({
         message: "Unable to clear cart",
       });

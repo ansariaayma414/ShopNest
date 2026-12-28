@@ -33,6 +33,9 @@ import ProtectedRoute from "./Components/ProtectedRoute";
 import { Checkout } from "./Pages/Checkout";
 import OrderConfirmation from "./Pages/OrderConfirmation";
 import OrderHistory from "./Pages/OrderHistory";
+import AdminDashboard from "./admin/AdminDashboard";
+import AddProductModal from "./admin/AdminModal";
+import AdminRoute from "./Components/AdminRoute";
 
 export const App = () => {
   return (
@@ -114,6 +117,14 @@ export const App = () => {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminDashboard />
+                </AdminRoute>
+              }
+            />
           </Routes>
         </BrowserRouter>
       </ShopProvider>
