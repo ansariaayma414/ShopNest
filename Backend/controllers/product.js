@@ -141,7 +141,7 @@ export async function getProducts(req, res) {
     })}`;
 
     // Get cachedData
-    console.log("Before redis get")
+
     let cachedData = null
 
     try{
@@ -160,7 +160,7 @@ export async function getProducts(req, res) {
       return res.status(200).json(JSON.parse(cachedData));
     }
 
-    console.log("Cache MISS - Fetching data from MongoDB");
+
     const skip = (pageNumber - 1) * limitNumber;
     const products = await Product.find(filter)
       .sort(sortOptions)
@@ -186,13 +186,12 @@ export async function getProducts(req, res) {
     }}
     catch(error){
 
-      console.error("Error occure while setting data into redis : " , error.message)
+      console.error("Error occure while setting data into redis")
     }
 
 
-  return res.status(200).json({
-      responseData
-    });
+return res.status(200).json(responseData);
+
   
   } catch (error) {
     console.error("Failed to fetch products:", error);

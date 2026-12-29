@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import { ProductsCard } from "./ProductsCard";
 import { SearchX, AlertCircle, RefreshCw } from "lucide-react";
@@ -17,7 +16,9 @@ export const ProductApi = ({ searchTerm = "" }) => {
       setError(null);
 
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/products`
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/products`,
+          { signal: controller.signal }
         );
 
         if (!response.ok) {
@@ -25,7 +26,7 @@ export const ProductApi = ({ searchTerm = "" }) => {
         }
 
         const data = await response.json();
-        setProducts(data.products);
+        setProducts(Array.isArray(data.products) ? data.products : []);
       } catch (error) {
         if (error.name === "AbortError") return;
 
@@ -43,19 +44,19 @@ export const ProductApi = ({ searchTerm = "" }) => {
     return () => controller.abort();
   }, [retryCount]);
 
-  // Filter products based on search
+  // Filter using MongoDB's `name` field
   const searchedProducts = products.filter((product) =>
-    product.title
+    (product.name || "")
       .toLowerCase()
       .replace(/\s/g, "")
       .includes(searchTerm.toLowerCase().replace(/\s/g, ""))
   );
 
-  // Format data for ProductsCard
+  // Map MongoDB fields to ProductsCard format
   const formattedProducts = searchedProducts.map((product) => ({
-    id: product.id,
+    id: product._id,
     image: product.thumbnail,
-    name: product.title,
+    name: product.name,
     price: product.price,
     rating: product.rating,
   }));
@@ -149,3 +150,5 @@ export const ProductApi = ({ searchTerm = "" }) => {
     </div>
   );
 };
+
+export default ProductApi;

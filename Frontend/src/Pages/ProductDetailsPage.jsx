@@ -1,4 +1,3 @@
-
 import React, { useContext, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -17,6 +16,8 @@ export const ProductDetailsPage = () => {
   const [count, setCount] = useState(1);
   const [product, setProduct] = useState(null);
   const [error, setError] = useState("");
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [cartError, setCartError] = useState("");
 
   const { dispatch } = useContext(ShopContext);
   const { id } = useParams();
@@ -28,23 +29,30 @@ export const ProductDetailsPage = () => {
     const fetchProduct = async () => {
       setProduct(null);
       setError("");
+      setCartError("");
       setCount(1);
 
       try {
         const response = await fetch(
-          `https://dummyjson.com/products/${id}`,
-          { signal: controller.signal }
+          `${import.meta.env.VITE_API_URL}/products/${id}`,
+          {
+            method: "GET",
+            signal: controller.signal,
+          }
         );
 
+        const data = await response.json().catch(() => ({}));
+
         if (!response.ok) {
-          throw new Error("Unable to load product");
+          throw new Error(data.message || "Unable to load product");
         }
 
-        const data = await response.json();
-        setProduct(data);
+        setProduct(data.product);
       } catch (err) {
         if (err.name !== "AbortError") {
-          setError("Something went wrong while loading this product.");
+          setError(
+            err.message || "Something went wrong while loading this product."
+          );
         }
       }
     };
@@ -74,30 +82,84 @@ export const ProductDetailsPage = () => {
 
   const inStock = product.stock > 0;
 
-  const handleCart = () => {
-    if (!inStock) return;
+  const cartPayload = {
+    ...product,
+    id: product._id,
+    image: product.thumbnail,
+    name: product.name,
+  };
 
-    dispatch({
-      type: "ADD_TO_CART",
-      payload: {
-        ...product,
-        quantity: count,
-      },
-    });
+  // Saves product to MongoDB via POST /cart/add, returns true on success
+  const handleCart = async () => {
+    if (!inStock || addingToCart) return false;
+
+    setCartError("");
+    setAddingToCart(true);
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/cart/add`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          productId: product._id,
+        }),
+      });
+
+      if (response.status === 401) {
+        navigate("/login", {
+          state: { from: { pathname: `/product/${id}` } },
+        });
+        return false;
+      }
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setCartError(data.message || "Unable to add product to cart.");
+        return false;
+      }
+
+      // Keep local ShopContext in sync after database save succeeds
+      dispatch({
+        type: "ADD_TO_CART",
+        payload: {
+          ...cartPayload,
+          quantity: 1,
+        },
+      });
+
+      return true;
+    } catch (err) {
+      console.error("Add to cart error:", err);
+      setCartError("Could not connect to the server. Please try again.");
+      return false;
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const handleAddToCartClick = async () => {
+    const added = await handleCart();
+    if (added) {
+      navigate("/cart");
+    }
+  };
+
+  const handleBuyNow = async () => {
+    const added = await handleCart();
+    if (added) {
+      navigate("/checkout");
+    }
   };
 
   const handleWishlist = () => {
     dispatch({
       type: "ADD_TO_WISHLIST",
-      payload: product,
+      payload: cartPayload,
     });
-  };
-
-  const handleBuyNow = () => {
-    if (!inStock) return;
-
-    handleCart();
-    navigate("/checkout");
   };
 
   const originalPrice = product.discountPercentage
@@ -107,7 +169,6 @@ export const ProductDetailsPage = () => {
   return (
     <main className="min-h-screen bg-[#101412] px-4 py-8 text-[#F4F6F4] md:px-8 lg:py-12">
       <div className="mx-auto max-w-7xl">
-
         {/* Breadcrumb */}
         <nav className="mb-7 flex flex-wrap items-center gap-2 text-xs text-[#A5AEA8]">
           <Link to="/" className="hover:text-[#3D9B79]">
@@ -121,16 +182,14 @@ export const ProductDetailsPage = () => {
           <ChevronRight size={14} />
 
           <span className="max-w-[220px] truncate text-[#F4F6F4] sm:max-w-sm">
-            {product.title}
+            {product.name}
           </span>
         </nav>
 
         {/* Main Product Card */}
         <div className="grid overflow-hidden rounded-2xl border border-[#303A34] bg-[#191F1C] md:grid-cols-2">
-
           {/* Product Image */}
           <div className="relative flex min-h-[350px] items-center justify-center bg-[#E9EEEA] p-8 md:min-h-[550px] md:p-12">
-
             {product.discountPercentage > 0 && (
               <span className="absolute left-5 top-5 rounded-full bg-[#1E3A2F] px-4 py-2 text-xs font-semibold text-[#3D9B79]">
                 -{Math.round(product.discountPercentage)}% OFF
@@ -148,20 +207,19 @@ export const ProductDetailsPage = () => {
 
             <img
               src={product.thumbnail}
-              alt={product.title}
+              alt={product.name}
               className="h-[300px] w-full max-w-[500px] object-contain transition-transform duration-500 hover:scale-105 md:h-[430px]"
             />
           </div>
 
           {/* Product Information */}
           <div className="flex flex-col justify-center p-6 md:p-9 lg:p-11">
-
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#3D9B79]">
               {product.category}
             </p>
 
             <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-3xl lg:text-4xl">
-              {product.title}
+              {product.name}
             </h1>
 
             {/* Rating */}
@@ -169,12 +227,10 @@ export const ProductDetailsPage = () => {
               <span className="text-sm text-amber-400">★★★★★</span>
 
               <span className="text-sm font-semibold">
-                {product.rating}
+                {product.rating ?? "—"}
               </span>
 
-              <span className="text-xs text-[#A5AEA8]">
-                Customer rating
-              </span>
+              <span className="text-xs text-[#A5AEA8]">Customer rating</span>
             </div>
 
             {/* Price */}
@@ -206,9 +262,7 @@ export const ProductDetailsPage = () => {
                     inStock ? "text-[#65C9A3]" : "text-[#E16B6B]"
                   }`}
                 >
-                  {inStock
-                    ? `${product.stock} available`
-                    : "Out of stock"}
+                  {inStock ? `${product.stock} available` : "Out of stock"}
                 </span>
               </div>
 
@@ -241,19 +295,22 @@ export const ProductDetailsPage = () => {
               </div>
             </div>
 
+            {cartError && (
+              <p className="mt-4 rounded-lg bg-red-500/10 px-4 py-2.5 text-sm text-[#E16B6B]">
+                {cartError}
+              </p>
+            )}
+
             {/* Add to Cart and Wishlist */}
             <div className="mt-7 flex gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  handleCart();
-                  navigate("/cart");
-                }}
-                disabled={!inStock}
+                onClick={handleAddToCartClick}
+                disabled={!inStock || addingToCart}
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#3D9B79] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#328568] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ShoppingCart size={18} />
-                Add to Cart
+                {addingToCart ? "Adding..." : "Add to Cart"}
               </button>
 
               <button
@@ -270,7 +327,7 @@ export const ProductDetailsPage = () => {
             <button
               type="button"
               onClick={handleBuyNow}
-              disabled={!inStock}
+              disabled={!inStock || addingToCart}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-[#3D9B79] bg-[#1E3A2F] px-5 py-3 text-sm font-semibold text-[#65C9A3] transition hover:bg-[#263F33] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Zap size={18} />
@@ -285,9 +342,7 @@ export const ProductDetailsPage = () => {
                   <span className="text-xs font-semibold">Delivery</span>
                 </div>
 
-                <p className="text-sm font-medium">
-                  Calculated at checkout
-                </p>
+                <p className="text-sm font-medium">Calculated at checkout</p>
 
                 <p className="mt-1 text-xs text-[#A5AEA8]">
                   Based on your order
@@ -300,15 +355,20 @@ export const ProductDetailsPage = () => {
                   <span className="text-xs font-semibold">Availability</span>
                 </div>
 
-                <p className={inStock
-                  ? "text-sm font-medium text-[#65C9A3]"
-                  : "text-sm font-medium text-[#E16B6B]"
-                }>
+                <p
+                  className={
+                    inStock
+                      ? "text-sm font-medium text-[#65C9A3]"
+                      : "text-sm font-medium text-[#E16B6B]"
+                  }
+                >
                   {inStock ? "In Stock" : "Out of Stock"}
                 </p>
 
                 <p className="mt-1 text-xs text-[#A5AEA8]">
-                  {inStock ? `${product.stock} units listed` : "Currently unavailable"}
+                  {inStock
+                    ? `${product.stock} units listed`
+                    : "Currently unavailable"}
                 </p>
               </div>
             </div>

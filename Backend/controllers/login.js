@@ -34,8 +34,7 @@ export async function login(req, res, next) {
         role:user.role
       };
 
-      console.log("Session ID:", req.sessionID);
-      console.log("Session:", req.session);
+
 
       req.session.save((error) => {
         if (error) return next(error);
