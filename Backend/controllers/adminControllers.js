@@ -56,7 +56,7 @@ export const getAllOrders = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Get all orders error:", error);
+    console.error("Get all orders error");
 
     return res.status(500).json({
       success: false,
@@ -96,7 +96,7 @@ export const getOrderDetails = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Get order details error:", error);
+    console.error("Get order details error");
 
     return res.status(500).json({
       success: false,
@@ -172,7 +172,7 @@ export const updateOrderStatus = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Update order status error:", error);
+    console.error("Update order status error");
 
     return res.status(500).json({
       success: false,

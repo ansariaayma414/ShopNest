@@ -1,9 +1,7 @@
 import Users from "../models/users.js";
 
 export async function getCurrentUser(req, res, next) {
-  console.log("Cookie recieved : ", Boolean(req.headers.cookie))
-  console.log("Session exists : ", Boolean(req.session))
-  console.log("Session user : ", Boolean(req.session?.user))
+
   try {
     const userId = req.session?.user?._id;
 

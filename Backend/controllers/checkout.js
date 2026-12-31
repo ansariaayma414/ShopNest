@@ -10,18 +10,13 @@ export async function checkout(req, res) {
   try {
     const userId = req.session?.user?._id;
 
-    const { shippingAddress, paymentMethod } = req.body;
-
-    const { fullName, phoneNumber, address, city, state, pincode } =
-      shippingAddress;
-
     if (!userId) {
       return res.status(401).json({
         message: "Please login to place an order",
       });
     }
 
-    // Shipping validation remaining
+    const { shippingAddress, paymentMethod } = req.body ?? {};
 
     if (
       !shippingAddress ||
@@ -33,22 +28,53 @@ export async function checkout(req, res) {
       });
     }
 
+    const { fullName, phoneNumber, address, city, state, pincode } =
+      shippingAddress;
+
     if (
-      !fullName.trim() ||
-      !phoneNumber.trim() ||
-      !address.trim() ||
-      !city.trim() ||
-      !state.trim() ||
-      !pincode.trim()
+      typeof fullName !== "string" ||
+      typeof phoneNumber !== "string" ||
+      typeof address !== "string" ||
+      typeof city !== "string" ||
+      typeof state !== "string" ||
+      typeof pincode !== "string"
+    ) {
+      return res.status(400).json({
+        message: "Please provide valid shipping details",
+      });
+    }
+
+    const cleanShippingAddress = {
+      fullName: fullName.trim(),
+      phoneNumber: phoneNumber.trim(),
+      address: address.trim(),
+      city: city.trim(),
+      state: state.trim(),
+      pincode: pincode.trim(),
+    };
+
+    if (
+      !cleanShippingAddress.fullName ||
+      !cleanShippingAddress.phoneNumber ||
+      !cleanShippingAddress.address ||
+      !cleanShippingAddress.city ||
+      !cleanShippingAddress.state ||
+      !cleanShippingAddress.pincode
     ) {
       return res.status(400).json({
         message: "Fields cannot be empty",
       });
     }
 
-    if (phoneNumber.length > 10 || phoneNumber < 0) {
+    if (!/^\d{10}$/.test(cleanShippingAddress.phoneNumber)) {
       return res.status(400).json({
-        message: "Please enter valid phoneNumber",
+        message: "Please enter a valid 10-digit phone number",
+      });
+    }
+
+    if (!/^\d{6}$/.test(cleanShippingAddress.pincode)) {
+      return res.status(400).json({
+        message: "Please enter a valid 6-digit pincode",
       });
     }
 
@@ -57,19 +83,6 @@ export async function checkout(req, res) {
     if (!allowedMethods.includes(paymentMethod)) {
       return res.status(400).json({
         message: "Invalid payment method",
-      });
-    }
-
-    if (
-      typeof shippingAddress.fullName !== "string" ||
-      typeof shippingAddress.phoneNumber !== "string" ||
-      typeof shippingAddress.address !== "string" ||
-      typeof shippingAddress.city !== "string" ||
-      typeof shippingAddress.state !== "string" ||
-      typeof shippingAddress.pincode !== "string"
-    ) {
-      return res.status(400).json({
-        message: "Please provide valid shipping details",
       });
     }
 
@@ -87,27 +100,28 @@ export async function checkout(req, res) {
       });
     }
 
-    // If one of the condition fails none of the block will execute
-
     for (const item of cart.items) {
       const product = item.productId;
 
       if (!product) {
+        await session.abortTransaction();
         return res.status(404).json({
           message: "Product not found",
         });
       }
 
-      if (product.quantity > item.stock) {
-        return res.status(409).json({
-          message: "Insufficient product availability",
-        });
-      }
-
       if (product.isActive === false) {
+        await session.abortTransaction();
         return res.status(409).json({
           message: "Product is no longer available",
           product: product.name,
+        });
+      }
+
+      if (item.quantity > product.stock) {
+        await session.abortTransaction();
+        return res.status(409).json({
+          message: `Insufficient stock for ${product.name}`,
         });
       }
     }
@@ -117,10 +131,9 @@ export async function checkout(req, res) {
     }, 0);
 
     const shippingCharges = 0;
-
     const totalAmount = subtotal + shippingCharges;
-    // order snapshot
 
+    // Order snapshot
     const orderItems = cart.items.map((item) => {
       const product = item.productId;
 
@@ -133,8 +146,6 @@ export async function checkout(req, res) {
       };
     });
 
-    // We are using session here because we want to tell that every operation belongs to the same transaction
-    // We are creating here actual order in database
     const [order] = await Orders.create(
       [
         {
@@ -143,18 +154,16 @@ export async function checkout(req, res) {
           subtotal,
           shippingCharges,
           totalAmount,
-          shippingAddress,
+          shippingAddress: cleanShippingAddress,
           paymentMethod,
           paymentStatus: "Pending",
           orderStatus: "Confirmed",
         },
       ],
-      { session },
+      { session }
     );
 
-    // reduce the stock
-
-    // Reduce product stock
+    // Atomically reduce product stock
     for (const item of orderItems) {
       const result = await Product.updateOne(
         {
@@ -165,22 +174,18 @@ export async function checkout(req, res) {
         {
           $inc: { stock: -item.quantity },
         },
-        { session },
+        { session }
       );
 
       if (result.matchedCount === 0) {
         await session.abortTransaction();
-
         return res.status(409).json({
           message: `Insufficient stock or product unavailable: ${item.name}`,
         });
       }
     }
 
-    // ADDED FOR ROLLBACK TESTING
-    // throw new Error("Testing transaction rollback");
-
-    // Clear the cart outside the loop
+    // Clear the user's cart
     const cartResult = await Cart.updateOne(
       {
         _id: cart._id,
@@ -189,35 +194,31 @@ export async function checkout(req, res) {
       {
         $set: { items: [] },
       },
-      { session },
+      { session }
     );
 
     if (cartResult.matchedCount === 0) {
       await session.abortTransaction();
-
       return res.status(409).json({
         message: "Unable to clear cart",
       });
     }
 
-    // Commit transaction
     await session.commitTransaction();
 
-    // Invalidate Redis cache
+    // Invalidate Redis cache after successful commit
     await invalidateProductCache();
 
     return res.status(201).json({
       message: "Order placed successfully",
       orderId: order._id,
     });
-
-
   } catch (error) {
     if (session?.inTransaction()) {
       await session.abortTransaction();
     }
 
-    console.error("Cart error : ", error);
+    console.error("Checkout error:", error);
     return res.status(500).json({
       message: "Internal server problem",
     });

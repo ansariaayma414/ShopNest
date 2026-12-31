@@ -156,7 +156,7 @@ export async function getProducts(req, res) {
 
 
     if (cachedData !== null) {
-      console.log("Cache hit, data fetched successfully from the redis")
+      
       return res.status(200).json(JSON.parse(cachedData));
     }
 
@@ -194,7 +194,7 @@ return res.status(200).json(responseData);
 
   
   } catch (error) {
-    console.error("Failed to fetch products:", error);
+    
     return res.status(500).json({
       message: "Something went wrong, Please try again later",
     });

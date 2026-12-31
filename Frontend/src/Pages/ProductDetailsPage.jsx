@@ -155,12 +155,48 @@ export const ProductDetailsPage = () => {
     }
   };
 
-  const handleWishlist = () => {
+const handleWishlist = async () => {
+  setCartError("");
+
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/wishlist/add`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          productId: product._id,
+        }),
+      }
+    );
+
+    if (response.status === 401) {
+      navigate("/login", {
+        state: { from: { pathname: `/product/${id}` } },
+      });
+      return;
+    }
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      setCartError(data.message || "Unable to add product to wishlist.");
+      return;
+    }
+
     dispatch({
       type: "ADD_TO_WISHLIST",
       payload: cartPayload,
     });
-  };
+  } catch (err) {
+    console.error("Add to wishlist error:", err);
+    setCartError("Could not connect to the server. Please try again.");
+  }
+};
+
 
   const originalPrice = product.discountPercentage
     ? product.price / (1 - product.discountPercentage / 100)

@@ -6,7 +6,7 @@ export async function deleteWishlist(req,res){
     const {productId} = req.params;
 
     if(!mongoose.isObjectIdOrHexString(productId)){
-        return res.status(200).json({
+        return res.status(400).json({
             message:"Invalid productID"
         })
     }

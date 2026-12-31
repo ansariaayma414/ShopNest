@@ -4,9 +4,7 @@ import invalidateProductCache from "../utils/invalidateCache.js";
 import Product from "../models/product.js";
 export async function cancelOrder(req, res) {
   let session;
-  console.log("Session ID:", req.sessionID);
-  console.log("Session user:", req.session?.user);
-  console.log("User ID:", req.session?.user?._id);
+
 
   try {
     const userId = req.session?.user?._id;
@@ -20,12 +18,11 @@ export async function cancelOrder(req, res) {
 
     if (!mongoose.isObjectIdOrHexString(orderId)) {
       return res.status(400).json({
-        message: "Invalid product Id",
+        message: "Invalid Order Id",
       });
     }
 
-    console.log("UserId : ", userId);
-    console.log("OrderId : ", orderId);
+
 
     session = await mongoose.startSession();
 
@@ -36,6 +33,7 @@ export async function cancelOrder(req, res) {
     );
 
     if (!order) {
+      await session.abortTransaction();
       return res.status(404).json({
         message: "Order not found",
       });

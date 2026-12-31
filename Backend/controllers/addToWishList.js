@@ -38,14 +38,14 @@ export async function addToWishlist(req, res){
         upsert: true,
       },
     );
-    console.log(result)
+    
 
     return res.status(200).json({
       message: "Product added to Wishlist",
       result
     });
   } catch (error) {
-    console.error("Error occured in wishlist : ", error);
+    console.error("Error occured in wishlist");
     return res.status(500).json({
       message: "Internal server problem",
     });

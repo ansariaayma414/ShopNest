@@ -1,7 +1,6 @@
-
-import React from "react";
+import React, { useState } from "react";
 import heart from "../assets/heart.png";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 export const ProductsCard = ({
   products,
@@ -9,6 +8,63 @@ export const ProductsCard = ({
   isDynamic = false,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [busyId, setBusyId] = useState(null);
+  const [feedback, setFeedback] = useState({ type: "", text: "" });
+
+  const showMessage = (type, text) => {
+    setFeedback({ type, text });
+    setTimeout(() => setFeedback({ type: "", text: "" }), 3000);
+  };
+
+  const handleWishlist = async (e, productId) => {
+    e.stopPropagation();
+
+    if (!isDynamic) {
+      showMessage("error", "This item is not connected to the database yet.");
+      return;
+    }
+
+    if (busyId) return;
+    setBusyId(productId);
+    setFeedback({ type: "", text: "" });
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/wishlist/add`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ productId }),
+        }
+      );
+
+      if (response.status === 401) {
+        navigate("/login", {
+          state: { from: { pathname: location.pathname + location.search } },
+        });
+        return;
+      }
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        showMessage("error", data.message || "Unable to add to wishlist.");
+        return;
+      }
+
+      showMessage("success", data.message || "Added to wishlist!");
+    } catch (err) {
+      console.error("Wishlist error:", err);
+      showMessage("error", "Could not connect to the server.");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <section className="bg-[#101412] px-4 py-10 md:px-8">
@@ -38,6 +94,19 @@ export const ProductsCard = ({
           </button>
         </div>
 
+        {/* Feedback Banner */}
+        {feedback.text && (
+          <p
+            className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
+              feedback.type === "error"
+                ? "border-[#E16B6B]/30 bg-[#E16B6B]/10 text-[#E16B6B]"
+                : "border-[#3D9B79]/30 bg-[#1E3A2F] text-[#65C9A3]"
+            }`}
+          >
+            {feedback.text}
+          </p>
+        )}
+
         {/* Products Grid */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 md:gap-5">
           {products.map((arrival) => (
@@ -48,8 +117,10 @@ export const ProductsCard = ({
               {/* Wishlist Button */}
               <button
                 type="button"
+                onClick={(e) => handleWishlist(e, arrival.id)}
+                disabled={busyId === arrival.id}
                 aria-label={`Add ${arrival.name} to wishlist`}
-                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#303A34] bg-[#26332D] transition hover:scale-110 hover:border-[#3D9B79]"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#303A34] bg-[#26332D] transition hover:scale-110 hover:border-[#3D9B79] disabled:opacity-50"
               >
                 <img
                   src={heart}

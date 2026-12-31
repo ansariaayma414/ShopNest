@@ -7,7 +7,7 @@ export async function getWishlist(req,res){
 
     const wishlist = await WishList.findOne({userId})
     .populate("items.productId",
-        "name price thumbnail stock isActive")
+        "name price thumbnail stock isActive category rating")
 
     if(!wishlist){
         return res.status(200).json({
